@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Productivity Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --terra:#C2714F;--terra-light:#F2E4DC;--terra-dark:#8B4F35;
+  --sage:#7A9E7E;--sage-light:#E8F0E8;--sage-dark:#4A6B4E;
+  --amber:#D4A843;--amber-light:#FDF3DC;--amber-dark:#9A7520;
+  --purple:#8B7BB5;--purple-light:#EEE8F8;--purple-dark:#5C4D8A;
+  --bg:#FDF8F4;--bg2:#F5EDE5;--card:#FFFFFF;--text:#2C1F14;--text2:#6B5744;--text3:#9E8070;
+  --border:#E8D8CC;--red:#C0392B;--red-light:#FDECEA;
+  --shadow:0 2px 12px rgba(194,113,79,0.10);
+  --font-head:'Lora',serif;--font-body:'Nunito',sans-serif;
+}
+body.dark{
+  --bg:#1A1310;--bg2:#231A14;--card:#2C1F14;--text:#F5EDE5;--text2:#C8A892;--text3:#8B7060;
+  --border:#3D2D20;--terra-light:#3D2010;--sage-light:#1A2E1A;--amber-light:#3D2D00;--purple-light:#2A1E40;
+  --red-light:#3D0D0A;
+}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);padding:20px 0;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:background .3s,border .3s}
+.sidebar-bg{position:absolute;inset:0;opacity:0.18;pointer-events:none;background-image:radial-gradient(circle,var(--terra) 1.5px,transparent 1.5px);background-size:18px 18px}
+.sidebar-inner{position:relative;z-index:1}
+.main{margin-left:240px;flex:1;padding:24px;min-height:100vh}
+
+/* Logo */
+.logo{padding:0 20px 20px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.logo h1{font-family:var(--font-head);font-size:17px;color:var(--terra);font-weight:600}
+.logo p{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Nav */
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text2);border-radius:0;transition:all .2s;position:relative}
+.nav-item:hover{background:var(--terra-light);color:var(--terra-dark)}
+.nav-item.active{background:var(--terra-light);color:var(--terra);border-right:3px solid var(--terra)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+
+/* Dark toggle */
+.theme-row{padding:16px 20px 0;display:flex;align-items:center;justify-content:space-between}
+.theme-row span{font-size:12px;color:var(--text3)}
+.pill-toggle{width:44px;height:24px;background:var(--border);border-radius:12px;cursor:pointer;position:relative;transition:background .3s}
+.pill-toggle.on{background:var(--terra)}
+.pill-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .3s}
+.pill-toggle.on::after{transform:translateX(20px)}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)}
+.card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#C2714F,#D4A843,#7A9E7E,#8B7BB5,#C2714F)}
+.card-corner{position:absolute;top:10px;right:12px;font-size:14px;opacity:0.5}
+.card h2{font-family:var(--font-head);font-size:16px;font-weight:600;margin-bottom:12px;color:var(--text)}
+.card h3{font-family:var(--font-head);font-size:14px;font-weight:500;margin-bottom:10px;color:var(--text)}
+
+/* Stat badges */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-badge{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.stat-badge::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#C2714F,#D4A843,#7A9E7E,#8B7BB5)}
+.stat-badge .emoji{font-size:20px;margin-bottom:4px}
+.stat-badge .num{font-size:26px;font-weight:700;color:var(--terra);font-family:var(--font-head)}
+.stat-badge .label{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Blocker bar */
+.blocker-bar{background:var(--red-light);border:1px solid var(--red);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--red)}
+.blocker-bar strong{font-weight:700}
+
+/* Task list */
+.task-section{margin-bottom:20px}
+.section-label{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.section-label span{background:var(--terra-light);color:var(--terra-dark);padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:9px;margin-bottom:5px;background:var(--bg2);transition:opacity .2s;cursor:pointer}
+.task-item:hover{background:var(--terra-light)}
+.task-item.done{opacity:.45}
+.task-item.done .task-text{text-decoration:line-through;color:var(--text3)}
+.task-check{width:17px;height:17px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .2s;background:var(--card)}
+.task-item.done .task-check{background:var(--sage);border-color:var(--sage);color:#fff}
+.task-text{font-size:13.5px;flex:1;line-height:1.4}
+.tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:700;flex-shrink:0;align-self:flex-start}
+.tag.deep{background:var(--purple-light);color:var(--purple-dark)}
+.tag.light{background:var(--sage-light);color:var(--sage-dark)}
+.tag.comms{background:var(--amber-light);color:var(--amber-dark)}
+.draft-btn{font-size:11px;background:var(--purple-light);color:var(--purple-dark);border:none;border-radius:20px;padding:3px 9px;cursor:pointer;font-family:var(--font-body);font-weight:700;flex-shrink:0;transition:background .2s}
+.draft-btn:hover{background:var(--purple);color:#fff}
+
+/* Priority */
+.priorities{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
+.priority-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--bg2)}
+.priority-num{width:22px;height:22px;border-radius:50%;background:var(--terra);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.priority-text{font-size:13.5px;font-weight:500}
+
+/* Context switch boxes */
+.ctx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.ctx-box{border-radius:12px;padding:14px;border:1px solid var(--border)}
+.ctx-box.deep{background:var(--purple-light);border-color:var(--purple)}
+.ctx-box.comms{background:var(--amber-light);border-color:var(--amber)}
+.ctx-box.light{background:var(--sage-light);border-color:var(--sage)}
+.ctx-box h4{font-size:12px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px}
+.ctx-box.deep h4{color:var(--purple-dark)}
+.ctx-box.comms h4{color:var(--amber-dark)}
+.ctx-box.light h4{color:var(--sage-dark)}
+.ctx-task{font-size:12px;padding:5px 8px;border-radius:7px;margin-bottom:4px;cursor:pointer;background:rgba(255,255,255,0.5);transition:background .2s}
+.ctx-task:hover{background:rgba(255,255,255,0.8)}
+
+/* AI brief */
+.ai-brief{background:var(--purple-light);border:1px solid var(--purple);border-radius:12px;padding:14px;margin-top:12px;font-size:13.5px;line-height:1.6;color:var(--purple-dark)}
+.ai-brief-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;color:var(--purple)}
+
+/* Follow-up */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-family:var(--font-body);font-size:13.5px;background:var(--bg2);color:var(--text);outline:none;transition:border .2s}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--terra)}
+.form-group textarea{min-height:80px;resize:vertical}
+.tone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tone-btn{padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--bg2);cursor:pointer;font-size:12.5px;font-family:var(--font-body);color:var(--text2);transition:all .2s;text-align:center}
+.tone-btn.selected{background:var(--terra);color:#fff;border-color:var(--terra)}
+.gen-btn{width:100%;padding:12px;background:var(--terra);color:#fff;border:none;border-radius:10px;font-family:var(--font-head);font-size:15px;font-weight:600;cursor:pointer;transition:background .2s;margin-top:4px}
+.gen-btn:hover{background:var(--terra-dark)}
+.gen-btn:disabled{opacity:.6;cursor:not-allowed}
+.output-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.7;min-height:80px;white-space:pre-wrap;margin-top:12px}
+.copy-btn{margin-top:8px;padding:8px 16px;background:var(--sage-light);color:var(--sage-dark);border:1px solid var(--sage);border-radius:8px;cursor:pointer;font-size:12.5px;font-family:var(--font-body);font-weight:700;transition:all .2s}
+.copy-btn:hover{background:var(--sage);color:#fff}
+
+/* SOP */
+.sop-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.sop-header{display:flex;align-items:center;gap:10px}
+.sop-name{font-weight:600;font-size:14px;flex:1;cursor:pointer}
+.sop-date{font-size:11px;color:var(--text3)}
+.ask-ai-btn{font-size:11.5px;background:var(--purple-light);color:var(--purple-dark);border:1px solid var(--purple);border-radius:20px;padding:4px 10px;cursor:pointer;font-family:var(--font-body);font-weight:700;transition:all .2s}
+.ask-ai-btn:hover{background:var(--purple);color:#fff}
+.sop-body{margin-top:10px;font-size:13px;line-height:1.6;color:var(--text2);display:none}
+.sop-body.open{display:block}
+.add-sop-form{background:var(--sage-light);border:1px solid var(--sage);border-radius:12px;padding:14px;margin-bottom:16px}
+.add-sop-form h4{font-size:13px;font-weight:700;color:var(--sage-dark);margin-bottom:10px}
+
+/* Weekly log */
+.week-section{border-left:4px solid;border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:12px;background:var(--bg2)}
+.week-section.green{border-color:var(--sage)}
+.week-section.amber{border-color:var(--amber)}
+.week-section.purple{border-color:var(--purple)}
+.week-section.red{border-color:var(--red)}
+.week-section h4{font-size:13px;font-weight:700;margin-bottom:8px}
+.week-section.green h4{color:var(--sage-dark)}
+.week-section.amber h4{color:var(--amber-dark)}
+.week-section.purple h4{color:var(--purple-dark)}
+.week-section.red h4{color:var(--red)}
+.loop-item{font-size:13px;padding:5px 8px;border-radius:7px;margin-bottom:4px}
+.loop-item.red{background:var(--red-light);color:var(--red)}
+.loop-item.amber{background:var(--amber-light);color:var(--amber-dark)}
+.week-nav{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.week-nav button{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 14px;cursor:pointer;font-family:var(--font-body);color:var(--text2);transition:all .2s}
+.week-nav button:hover{background:var(--terra-light);color:var(--terra)}
+.week-nav span{font-size:15px;font-weight:600;font-family:var(--font-head);flex:1;text-align:center}
+
+/* Connect sources */
+.connect-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.connect-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#C2714F,#D4A843,#7A9E7E,#8B7BB5)}
+.connect-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.connect-logo{font-size:22px}
+.connect-title{font-size:15px;font-weight:700;font-family:var(--font-head)}
+.connect-subtitle{font-size:12px;color:var(--text3)}
+.connect-row{display:flex;gap:10px;align-items:center}
+.connect-row input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:9px;font-family:var(--font-body);font-size:13px;background:var(--bg2);color:var(--text);outline:none}
+.connect-btn{padding:9px 16px;background:var(--terra);color:#fff;border:none;border-radius:9px;cursor:pointer;font-family:var(--font-body);font-weight:700;font-size:13px;transition:all .2s;white-space:nowrap}
+.connect-btn.connected{background:var(--sage);cursor:default}
+.connect-btn:hover:not(.connected){background:var(--terra-dark)}
+.connect-tip{font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5}
+.model-select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:9px;font-family:var(--font-body);font-size:13px;background:var(--bg2);color:var(--text);margin-top:10px;outline:none}
+
+/* Floating chat */
+.chat-fab{position:fixed;bottom:28px;right:28px;z-index:200;width:54px;height:54px;border-radius:50%;background:var(--terra);color:#fff;border:none;cursor:pointer;font-size:22px;box-shadow:0 4px 18px rgba(194,113,79,0.35);transition:all .2s;display:flex;align-items:center;justify-content:center}
+.chat-fab:hover{background:var(--terra-dark);transform:scale(1.07)}
+.chat-window{position:fixed;bottom:90px;right:28px;width:370px;height:500px;background:var(--card);border:1px solid var(--border);border-radius:18px;z-index:200;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,0.15);overflow:hidden;transition:all .3s}
+.chat-window.hidden{display:none}
+.chat-header{background:var(--terra);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.chat-header h3{font-family:var(--font-head);font-size:15px;font-weight:600}
+.chat-status{font-size:11px;opacity:.85}
+.chat-status.on::before{content:'● ';color:#8effc1}
+.chat-status.off::before{content:'● ';color:#ff8e8e}
+.chat-close{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;opacity:.8;line-height:1}
+.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{max-width:85%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.5}
+.chat-msg.user{background:var(--terra);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-msg.ai{background:var(--bg2);color:var(--text);align-self:flex-start;border-bottom-left-radius:4px}
+.typing{display:flex;gap:4px;padding:10px 14px;background:var(--bg2);border-radius:14px;border-bottom-left-radius:4px;align-self:flex-start;width:54px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--text3);animation:bounce 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px}
+.chat-input-row input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:20px;font-family:var(--font-body);font-size:13px;background:var(--bg2);color:var(--text);outline:none}
+.chat-send{background:var(--terra);color:#fff;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:16px;transition:background .2s;display:flex;align-items:center;justify-content:center}
+.chat-send:hover{background:var(--terra-dark)}
+
+/* Switches log */
+.switch-log-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.switch-time{font-size:11px;color:var(--text3);min-width:70px}
+
+/* AI suggestions */
+.ai-suggestion{background:var(--amber-light);border:1px solid var(--amber);border-radius:10px;padding:12px;margin-bottom:8px;font-size:13.5px;line-height:1.5}
+.refresh-btn{background:var(--amber-light);color:var(--amber-dark);border:1px solid var(--amber);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:12.5px;font-family:var(--font-body);font-weight:700;transition:all .2s}
+.refresh-btn:hover{background:var(--amber);color:#fff}
+
+/* Mobile nav */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);z-index:150;padding:6px 0}
+.mobile-nav-inner{display:flex;justify-content:space-around}
+.mobile-nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;cursor:pointer;font-size:10px;color:var(--text3);background:none;border:none;font-family:var(--font-body);transition:color .2s}
+.mobile-nav-btn.active{color:var(--terra)}
+.mobile-nav-btn .mn-icon{font-size:20px}
+
+/* Tabs */
+.tab{display:none}
+.tab.active{display:block}
+
+/* Misc */
+.row{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.flex1{flex:1}
+.mt8{margin-top:8px}
+.mt16{margin-top:16px}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:14px;padding-bottom:80px}
+  .mobile-nav{display:block}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .ctx-grid{grid-template-columns:1fr}
+  .tone-grid{grid-template-columns:repeat(2,1fr)}
+  .chat-window{width:calc(100vw - 32px);right:16px}
+  .chat-fab{right:16px;bottom:80px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-bg"></div>
+  <div class="sidebar-inner">
+    <div class="logo">
+      <h1>✿ Flourish</h1>
+      <p>Your daily command center</p>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showTab('daily',this)"><span class="nav-icon">☀️</span>Daily View</div>
+      <div class="nav-item" onclick="showTab('context',this)"><span class="nav-icon">🔀</span>Context Switch</div>
+      <div class="nav-item" onclick="showTab('followup',this)"><span class="nav-icon">✉️</span>Follow-Up Generator</div>
+      <div class="nav-item" onclick="showTab('sop',this)"><span class="nav-icon">📋</span>SOP Library</div>
+      <div class="nav-item" onclick="showTab('weekly',this)"><span class="nav-icon">📆</span>Weekly Log</div>
+      <div class="nav-item" onclick="showTab('connect',this)"><span class="nav-icon">🔌</span>Connect Sources</div>
+    </nav>
+    <div class="theme-row">
+      <span>Dark mode</span>
+      <div class="pill-toggle" id="themeToggle" onclick="toggleTheme()"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+
+<!-- DAILY VIEW -->
+<div class="tab active" id="tab-daily">
+  <div class="stat-grid">
+    <div class="stat-badge"><div class="emoji">🔄</div><div class="num" id="stat-inprogress">7</div><div class="label">In Progress</div></div>
+    <div class="stat-badge"><div class="emoji">⚡</div><div class="num" id="stat-actions">4</div><div class="label">New Actions</div></div>
+    <div class="stat-badge"><div class="emoji">📬</div><div class="num" id="stat-followups">3</div><div class="label">Follow-Ups</div></div>
+    <div class="stat-badge"><div class="emoji">🚧</div><div class="num" id="stat-blockers">1</div><div class="label">Blockers</div></div>
+  </div>
+
+  <div class="blocker-bar">🚧 <strong>BLOCKER:</strong> &nbsp;API credentials missing for staging deploy — Owner: Dev Team &nbsp;|&nbsp; Due: Today 5PM</div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>⭐ Top 3 Priorities</h2>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Auto-generated · updated 2 min ago</p>
+    <div class="priorities">
+      <div class="priority-item"><div class="priority-num">1</div><div class="priority-text">Resolve staging deploy blocker — unblocks 3 teammates</div></div>
+      <div class="priority-item"><div class="priority-num">2</div><div class="priority-text">Send Q3 report draft to stakeholders (overdue)</div></div>
+      <div class="priority-item"><div class="priority-num">3</div><div class="priority-text">Follow up with Maria re: design assets for campaign</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>📋 Section A — Current Tasks</h2>
+    <div class="section-label">ClickUp <span>Synced</span></div>
+    <div class="task-section" id="tasks-a"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>⚡ Section B — New Actions</h2>
+    <div class="section-label">Fathom <span>Meeting Transcripts</span></div>
+    <div class="task-section" id="tasks-b"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>📬 Section C — Follow-Ups Needed</h2>
+    <div class="section-label">Pending responses</div>
+    <div class="task-section" id="tasks-c"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>🗂️ Section D — To Work Soon</h2>
+    <div class="section-label">Slack EOD + ClickUp Backlog</div>
+    <div class="task-section" id="tasks-d"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 style="margin:0">💡 AI Ideas &amp; Suggestions</h2>
+      <button class="refresh-btn" onclick="refreshSuggestions()">↻ Refresh</button>
+      <button class="refresh-btn" onclick="syncAll()" style="background:var(--sage-light);color:var(--sage-dark);border-color:var(--sage)">⟳ Sync Live Data</button>
+    </div>
+    <div id="ai-suggestions-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>🧩 Context Switch Grouping</h2>
+    <div class="ctx-grid">
+      <div class="ctx-box deep"><h4>🧠 Deep Work</h4><div id="ctx-deep"></div></div>
+      <div class="ctx-box comms"><h4>💬 Communication</h4><div id="ctx-comms"></div></div>
+      <div class="ctx-box light"><h4>☁️ Light Work</h4><div id="ctx-light"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT SWITCH -->
+<div class="tab" id="tab-context">
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>🔀 Context Switch Helper</h2>
+    <div class="form-group">
+      <label>Select a Task to Switch Into</label>
+      <select id="ctx-task-select" onchange="clearBrief()">
+        <option value="">— Pick a task —</option>
+        <option>Finalize Q3 report draft</option>
+        <option>Review API integration PR</option>
+        <option>Reply to Maria re: design assets</option>
+        <option>Update project roadmap deck</option>
+        <option>Weekly team standup prep</option>
+        <option>Clear inbox + Slack backlog</option>
+      </select>
+    </div>
+    <button class="gen-btn" onclick="getContextBrief()">Get AI Brief</button>
+    <div id="ctx-brief-out" style="display:none;margin-top:14px">
+      <div class="ai-brief-label">🧠 AI Brief</div>
+      <div class="ai-brief" id="ctx-brief-text"></div>
+    </div>
+  </div>
+
+  <div class="card mt16">
+    <div class="card-corner">✿</div>
+    <h2>🕐 Recent Switches</h2>
+    <div id="switch-log"></div>
+  </div>
+</div>
+
+<!-- FOLLOW-UP GENERATOR -->
+<div class="tab" id="tab-followup">
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>✉️ Follow-Up Generator</h2>
+    <div class="form-group">
+      <label>Recipient</label>
+      <input type="text" id="fu-recipient" placeholder="e.g. Maria Santos" />
+    </div>
+    <div class="form-group">
+      <label>Context</label>
+      <textarea id="fu-context" placeholder="What needs follow-up? e.g. Waiting on design assets for the June campaign since last Tuesday's sync..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Tone</label>
+      <div class="tone-grid" id="tone-grid">
+        <button class="tone-btn selected" onclick="selectTone(this,'warm')">🌻 Warm</button>
+        <button class="tone-btn" onclick="selectTone(this,'direct')">🎯 Direct</button>
+        <button class="tone-btn" onclick="selectTone(this,'gentle')">🌿 Gentle</button>
+        <button class="tone-btn" onclick="selectTone(this,'urgent')">⚡ Urgent</button>
+      </div>
+    </div>
+    <button class="gen-btn" id="fu-gen-btn" onclick="generateFollowUp()">✨ Generate Message</button>
+    <div id="fu-output" style="display:none">
+      <div class="output-box" id="fu-text"></div>
+      <button class="copy-btn" onclick="copyFollowUp()">📋 Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOP -->
+<div class="tab" id="tab-sop">
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>📋 SOP Library</h2>
+    <div class="add-sop-form">
+      <h4>+ Add New SOP</h4>
+      <div class="form-group" style="margin-bottom:8px"><label>SOP Name</label><input type="text" id="sop-name" placeholder="e.g. Onboarding Checklist"/></div>
+      <div class="form-group" style="margin-bottom:8px"><label>Content</label><textarea id="sop-content" placeholder="Describe the steps or procedure..."></textarea></div>
+      <button class="gen-btn" onclick="addSOP()">Add SOP</button>
+    </div>
+    <div id="sop-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>🤖 SOP AI Assistant</h2>
+    <div class="form-group">
+      <label>Ask anything about your SOPs</label>
+      <input type="text" id="sop-q" placeholder="e.g. What are the steps for onboarding a new client?" onkeydown="if(event.key==='Enter')askSOP()"/>
+    </div>
+    <button class="gen-btn" onclick="askSOP()">Ask AI →</button>
+    <div id="sop-ai-out" style="display:none;margin-top:12px">
+      <div class="output-box" id="sop-ai-text"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WEEKLY LOG -->
+<div class="tab" id="tab-weekly">
+  <div class="card">
+    <div class="card-corner">✿</div>
+    <h2>📆 Weekly Log</h2>
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">← Prev</button>
+      <span id="week-label"></span>
+      <button onclick="changeWeek(1)">Next →</button>
+    </div>
+    <div class="week-section green">
+      <h4>✅ Key Actions Taken</h4>
+      <div style="font-size:13.5px;line-height:1.7;color:var(--text2)">
+        Launched beta feedback survey · Completed Q2 retrospective doc · Resolved 3 critical bugs in production · Shipped landing page update
+      </div>
+    </div>
+    <div class="week-section amber">
+      <h4>🔁 Repeated Task Types</h4>
+      <div style="font-size:13.5px;line-height:1.7;color:var(--text2)">
+        Daily standups (5×) · Async Slack updates (12×) · PR reviews (6×) · Status reports (3×)
+      </div>
+    </div>
+    <div class="week-section purple">
+      <h4>📬 Follow-Up Patterns</h4>
+      <div style="font-size:13.5px;line-height:1.7;color:var(--text2)">
+        Most follow-ups needed after Thursday meetings · Design reviews consistently require 2nd round · External vendors respond slowest on Mondays
+      </div>
+    </div>
+    <div class="week-section red">
+      <h4>🔴 Open Loops</h4>
+      <div class="loop-item red">No response from Finance re: budget approval (4 days)</div>
+      <div class="loop-item red">Staging API credentials still missing — blocker</div>
+      <div class="loop-item amber">Awaiting final copy from content team for homepage</div>
+      <div class="loop-item amber">Client proposal sent — follow-up needed by Friday</div>
+    </div>
+  </div>
+</div>
+
+<!-- CONNECT SOURCES -->
+<div class="tab" id="tab-connect">
+  <div class="connect-card">
+    <div class="connect-header"><div class="connect-logo">🤖</div><div><div class="connect-title">OpenAI</div><div class="connect-subtitle">Powers all AI features in this dashboard</div></div></div>
+    <div class="connect-row">
+      <input type="password" id="key-openai" placeholder="sk-..." oninput="checkConnectBtn('openai')"/>
+      <button class="connect-btn" id="btn-openai" onclick="saveKey('openai')">🔗 Connect</button>
+    </div>
+    <select class="model-select" id="model-select">
+      <option value="gpt-4o">GPT-4o (Recommended)</option>
+      <option value="gpt-4o-mini">GPT-4o Mini (Faster)</option>
+      <option value="gpt-4-turbo">GPT-4 Turbo</option>
+      <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+    </select>
+    <div class="connect-tip">💡 Your API key is stored only in your browser's localStorage and never sent anywhere except directly to OpenAI.</div>
+  </div>
+  <div class="connect-card">
+    <div class="connect-header"><div class="connect-logo">📹</div><div><div class="connect-title">Fathom</div><div class="connect-subtitle">Auto-import action items from meeting transcripts</div></div></div>
+    <div class="connect-row">
+      <input type="password" id="key-fathom" placeholder="fathom_..." oninput="checkConnectBtn('fathom')"/>
+      <button class="connect-btn" id="btn-fathom" onclick="saveKey('fathom')">🔗 Connect</button>
+    </div>
+    <div class="connect-tip">💡 Get your Fathom API key from Settings → Integrations in your Fathom account.</div>
+  </div>
+  <div class="connect-card">
+    <div class="connect-header"><div class="connect-logo">✅</div><div><div class="connect-title">ClickUp</div><div class="connect-subtitle">Sync tasks, blockers, and backlog items</div></div></div>
+    <div class="connect-row">
+      <input type="password" id="key-clickup" placeholder="pk_..." oninput="checkConnectBtn('clickup')"/>
+      <button class="connect-btn" id="btn-clickup" onclick="saveKey('clickup')">🔗 Connect</button>
+    </div>
+    <div class="connect-tip">💡 Find your ClickUp API token under My Settings → Apps → API Token.</div>
+  </div>
+  <div class="connect-card">
+    <div class="connect-header"><div class="connect-logo">💬</div><div><div class="connect-title">Slack</div><div class="connect-subtitle">Pull EOD messages and flagged backlog items</div></div></div>
+    <div class="connect-row">
+      <input type="password" id="key-slack" placeholder="xoxb-..." oninput="checkConnectBtn('slack')"/>
+      <button class="connect-btn" id="btn-slack" onclick="saveKey('slack')">🔗 Connect</button>
+    </div>
+    <div class="connect-tip">💡 Create a Slack App with <code>channels:history</code> and <code>users:read</code> scopes to get your bot token.</div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- Floating Chat -->
+<button class="chat-fab" onclick="toggleChat()" title="AI Chat">💬</button>
+<div class="chat-window hidden" id="chat-window">
+  <div class="chat-header">
+    <div><h3>✿ AI Assistant</h3><div class="chat-status" id="chat-status-badge">Checking...</div></div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages">
+    <div class="chat-msg ai">Hi! I'm your productivity AI. Ask me anything about your tasks, follow-ups, SOPs, or anything in your dashboard. 🌻</div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendChat()"/>
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<!-- Mobile Nav -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mobile-nav-btn active" onclick="showTab('daily',this,true)"><span class="mn-icon">☀️</span>Daily</button>
+    <button class="mobile-nav-btn" onclick="showTab('context',this,true)"><span class="mn-icon">🔀</span>Switch</button>
+    <button class="mobile-nav-btn" onclick="showTab('followup',this,true)"><span class="mn-icon">✉️</span>Follow-Up</button>
+    <button class="mobile-nav-btn" onclick="showTab('sop',this,true)"><span class="mn-icon">📋</span>SOPs</button>
+    <button class="mobile-nav-btn" onclick="showTab('weekly',this,true)"><span class="mn-icon">📆</span>Weekly</button>
+    <button class="mobile-nav-btn" onclick="showTab('connect',this,true)"><span class="mn-icon">🔌</span>Connect</button>
+  </div>
+</nav>
+
+<script>
+// Backend
+const BACKEND='https://ops-ai-assist-production.up.railway.app';
+
+async function fetchBackend(path){
+  try{
+    const r=await fetch(BACKEND+path);
+    if(!r.ok)return null;
+    return await r.json();
+  }catch(e){console.warn('Backend fetch failed:',e);return null;}
+}
+
+async function syncClickUp(){
+  const data=await fetchBackend('/clickup/tasks');
+  if(!data||!data.tasks||!data.tasks.length)return;
+  tasksA.length=0;
+  data.tasks.forEach(t=>tasksA.push({text:t.text,tag:t.tag||'light',done:false}));
+  document.getElementById('stat-inprogress').textContent=tasksA.filter(t=>!t.done).length;
+  renderAllTasks();renderCtx();
+}
+
+async function syncSlack(){
+  const data=await fetchBackend('/slack/eod');
+  if(!data||!data.messages||!data.messages.length)return;
+  tasksD.length=0;
+  data.messages.forEach(m=>tasksD.push({text:m.text,tag:'light',done:false}));
+  renderAllTasks();
+}
+
+async function syncFathom(){
+  const data=await fetchBackend('/fathom/actions');
+  if(!data||!data.actions||!data.actions.length)return;
+  tasksB.length=0;
+  data.actions.forEach(a=>tasksB.push({text:a.text,tag:'comms',done:false}));
+  document.getElementById('stat-actions').textContent=tasksB.length;
+  renderAllTasks();
+}
+
+async function syncAll(){
+  await Promise.all([syncClickUp(),syncSlack(),syncFathom()]);
+}
+
+// State
+let darkMode=false,chatOpen=false,selectedTone='warm',currentWeekOffset=0;
+let chatHistory=[{role:'assistant',content:"Hi! I'm your productivity AI. Ask me anything about your tasks, follow-ups, SOPs, or anything in your dashboard."}];
+let switchLog=[];
+let sops=[
+  {name:'Client Onboarding',content:'1. Send welcome email\n2. Schedule kickoff call\n3. Share access credentials\n4. Set up project in ClickUp\n5. Assign dedicated contact',date:'Apr 10, 2025'},
+  {name:'Weekly Report Template',content:'1. Pull ClickUp metrics\n2. Summarize blockers\n3. List top wins\n4. Draft next week priorities\n5. Send to stakeholders by Friday 4PM',date:'Apr 14, 2025'}
+];
+let aiSuggestions=[
+  'Consider batching all your Slack replies into a 30-min communication block at 2PM to protect deep work time.',
+  'The staging blocker has been open 4+ hours — an async Loom video to the dev team might unblock faster than a meeting.',
+  'You have 3 follow-ups pending — draft them now while context is fresh using the Follow-Up Generator.'
+];
+
+// Data
+const tasksA=[
+  {text:'Finalize Q3 report draft for stakeholders',tag:'deep',done:false},
+  {text:'Review API integration pull request',tag:'deep',done:false},
+  {text:'Update project roadmap deck slides',tag:'light',done:false},
+  {text:'Reply to client onboarding questions',tag:'comms',done:true},
+  {text:'Audit analytics dashboard metrics',tag:'deep',done:false}
+];
+const tasksB=[
+  {text:'Share revised timeline with Sarah by EOD',tag:'comms',done:false},
+  {text:'Book deep-dive session with engineering',tag:'comms',done:false},
+  {text:'Document edge cases from Tuesdays call',tag:'light',done:false},
+  {text:'Send meeting notes to whole team',tag:'comms',done:false}
+];
+const tasksC=[
+  {text:'Maria — design assets for June campaign',followup:true},
+  {text:'Finance — Q3 budget approval (4 days)',followup:true},
+  {text:'Client — proposal feedback needed',followup:true}
+];
+const tasksD=[
+  {text:'Refactor auth module (Slack: EOD backlog)',tag:'deep',done:false},
+  {text:'Update documentation for v2.1 (ClickUp)',tag:'light',done:false},
+  {text:'Research competitor pricing (ClickUp)',tag:'light',done:false},
+  {text:'Prep slides for board update (Slack)',tag:'deep',done:false}
+];
+
+function renderTasks(containerId,tasks,hasFollowup){
+  const el=document.getElementById(containerId);
+  el.innerHTML='';
+  tasks.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='task-item'+(t.done?' done':'');
+    if(hasFollowup){
+      d.innerHTML=`<div class="task-check" style="border-color:var(--amber);background:var(--amber-light)">📬</div><div class="task-text">${t.text}</div><button class="draft-btn" onclick="openDraftFor('${t.text}')">Draft ✉️</button>`;
+    } else {
+      d.innerHTML=`<div class="task-check" onclick="toggleTask('${containerId}',${i})">${t.done?'✓':''}</div><div class="task-text">${t.text}</div>${t.tag?`<span class="tag ${t.tag}">${t.tag==='deep'?'🧠 Deep':t.tag==='comms'?'💬 Comms':'☁️ Light'}</span>`:''}`;
+    }
+    el.appendChild(d);
+  });
+}
+
+function toggleTask(cid,idx){
+  const maps={tasks_a:tasksA,'tasks-a':tasksA,'tasks-b':tasksB,'tasks-d':tasksD};
+  const key=cid.replace('-','_');
+  let arr=maps[cid]||maps[key];
+  if(arr&&arr[idx]!==undefined){arr[idx].done=!arr[idx].done;renderAllTasks();}
+}
+
+function renderAllTasks(){
+  renderTasks('tasks-a',tasksA,false);
+  renderTasks('tasks-b',tasksB,false);
+  renderTasks('tasks-c',tasksC,true);
+  renderTasks('tasks-d',tasksD,false);
+}
+
+function renderCtx(){
+  const deep=tasksA.filter(t=>t.tag==='deep'&&!t.done);
+  const comms=[...tasksA.filter(t=>t.tag==='comms'&&!t.done),...tasksB];
+  const light=tasksA.filter(t=>t.tag==='light'&&!t.done);
+  ['ctx-deep','ctx-comms','ctx-light'].forEach((id,gi)=>{
+    const arr=gi===0?deep:gi===1?comms:light;
+    const el=document.getElementById(id);
+    el.innerHTML=arr.slice(0,4).map(t=>`<div class="ctx-task" onclick="prefillCtx('${t.text}')">${t.text}</div>`).join('');
+  });
+}
+
+function prefillCtx(text){
+  showTab('context',null);
+  document.getElementById('ctx-task-select').value=text||'';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-item')[1].classList.add('active');
+}
+
+function renderSuggestions(){
+  const el=document.getElementById('ai-suggestions-list');
+  el.innerHTML=aiSuggestions.map(s=>`<div class="ai-suggestion">💡 ${s}</div>`).join('');
+}
+
+function renderSOPs(){
+  const el=document.getElementById('sop-list');
+  el.innerHTML=sops.map((s,i)=>`
+    <div class="sop-item">
+      <div class="sop-header">
+        <div class="sop-name" onclick="toggleSOP(${i})">📄 ${s.name}</div>
+        <div class="sop-date">${s.date}</div>
+        <button class="ask-ai-btn" onclick="askAboutSOP('${s.name}')">Ask AI →</button>
+      </div>
+      <div class="sop-body" id="sop-body-${i}">${s.content.replace(/\n/g,'<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function toggleSOP(i){
+  const el=document.getElementById('sop-body-'+i);
+  el.classList.toggle('open');
+}
+
+function addSOP(){
+  const name=document.getElementById('sop-name').value.trim();
+  const content=document.getElementById('sop-content').value.trim();
+  if(!name||!content)return;
+  const now=new Date();
+  sops.unshift({name,content,date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})});
+  document.getElementById('sop-name').value='';
+  document.getElementById('sop-content').value='';
+  renderSOPs();
+}
+
+function askAboutSOP(name){
+  showTab('sop');
+  document.getElementById('sop-q').value=`What are the key steps in the "${name}" SOP and when should I use it?`;
+}
+
+function renderSwitchLog(){
+  const el=document.getElementById('switch-log');
+  if(!switchLog.length){el.innerHTML='<div style="font-size:13px;color:var(--text3)">No context switches yet today. Use the selector above to log one.</div>';return;}
+  el.innerHTML=switchLog.map(s=>`<div class="switch-log-item"><div class="switch-time">${s.time}</div><div>${s.from?'<span style="color:var(--text3)">'+s.from+'</span> → ':''}${s.to}</div></div>`).join('');
+}
+
+function renderWeekLabel(){
+  const now=new Date();
+  const d=new Date(now);
+  d.setDate(d.getDate()+currentWeekOffset*7);
+  const mon=new Date(d);mon.setDate(d.getDate()-d.getDay()+1);
+  const fri=new Date(mon);fri.setDate(mon.getDate()+4);
+  document.getElementById('week-label').textContent=
+    mon.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+fri.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+function changeWeek(dir){currentWeekOffset+=dir;renderWeekLabel();}
+
+// Tab switching
+function showTab(id,el,mobile){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(!mobile){
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    if(el)el.classList.add('active');
+  } else {
+    document.querySelectorAll('.mobile-nav-btn').forEach(n=>n.classList.remove('active'));
+    if(el)el.classList.add('active');
+  }
+}
+
+// Theme
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.body.classList.toggle('dark',darkMode);
+  document.getElementById('themeToggle').classList.toggle('on',darkMode);
+  localStorage.setItem('flourish_dark',darkMode?'1':'');
+}
+
+// Keys
+function getKey(src){return localStorage.getItem('flourish_key_'+src)||'';}
+function saveKey(src){
+  const val=document.getElementById('key-'+src).value.trim();
+  if(!val)return;
+  localStorage.setItem('flourish_key_'+src,val);
+  const btn=document.getElementById('btn-'+src);
+  btn.textContent='✓ Connected';btn.classList.add('connected');
+  if(src==='openai')updateChatStatus();
+}
+function checkConnectBtn(src){
+  const val=document.getElementById('key-'+src).value.trim();
+  if(getKey(src)){document.getElementById('btn-'+src).textContent='✓ Connected';document.getElementById('btn-'+src).classList.add('connected');}
+}
+function loadKeys(){
+  ['openai','fathom','clickup','slack'].forEach(src=>{
+    const k=getKey(src);
+    if(k){
+      document.getElementById('key-'+src).value=k;
+      checkConnectBtn(src);
+    }
+  });
+  const model=localStorage.getItem('flourish_model');
+  if(model)document.getElementById('model-select').value=model;
+  document.getElementById('model-select').onchange=()=>localStorage.setItem('flourish_model',document.getElementById('model-select').value);
+}
+
+function updateChatStatus(){
+  const badge=document.getElementById('chat-status-badge');
+  if(getKey('openai')){badge.textContent='Connected';badge.className='chat-status on';}
+  else{badge.textContent='No API key';badge.className='chat-status off';}
+}
+
+// AI call
+async function callOpenAI(messages,systemPrompt){
+  const key=getKey('openai');
+  if(!key)return 'Please add your OpenAI API key in Connect Sources to use AI features.';
+  const model=document.getElementById('model-select')?.value||'gpt-4o';
+  try{
+    const r=await fetch('https://api.openai.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model,max_tokens:600,messages:[{role:'system',content:systemPrompt},...messages]})
+    });
+    const d=await r.json();
+    if(d.error)return 'Error: '+d.error.message;
+    return d.choices?.[0]?.message?.content||'No response.';
+  }catch(e){return 'Network error: '+e.message;}
+}
+
+// Follow-up generator
+function selectTone(btn,tone){
+  document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');selectedTone=tone;
+}
+
+async function generateFollowUp(){
+  const recipient=document.getElementById('fu-recipient').value.trim();
+  const context=document.getElementById('fu-context').value.trim();
+  if(!recipient||!context){alert('Please fill in recipient and context.');return;}
+  const btn=document.getElementById('fu-gen-btn');
+  btn.disabled=true;btn.textContent='Generating...';
+  const prompt=`Write a professional follow-up message.\nRecipient: ${recipient}\nContext: ${context}\nTone: ${selectedTone}\nWrite only the message body. Keep it concise, human, and ${selectedTone}.`;
+  const result=await callOpenAI([{role:'user',content:prompt}],'You are an expert at writing warm, professional follow-up messages.');
+  document.getElementById('fu-output').style.display='block';
+  document.getElementById('fu-text').textContent=result;
+  btn.disabled=false;btn.textContent='✨ Generate Message';
+}
+
+function copyFollowUp(){
+  const text=document.getElementById('fu-text').textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.querySelector('.copy-btn');btn.textContent='✓ Copied!';setTimeout(()=>btn.textContent='📋 Copy to Clipboard',2000);
+  });
+}
+
+function openDraftFor(taskText){
+  showTab('followup');
+  document.getElementById('fu-context').value=taskText;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-item')[2].classList.add('active');
+}
+
+// Context switch brief
+async function getContextBrief(){
+  const task=document.getElementById('ctx-task-select').value;
+  if(!task){alert('Please select a task.');return;}
+  const t=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if(switchLog.length){switchLog[0].from=switchLog[0].to;}
+  switchLog.unshift({time:t,to:task,from:switchLog.length?switchLog[0]?.to:null});
+  renderSwitchLog();
+  const prompt=`For the task: "${task}" — write a 3-line context switch brief:\n1. Mindset needed\n2. What to ignore/set aside\n3. First concrete step to start\nBe sharp and practical.`;
+  document.getElementById('ctx-brief-out').style.display='block';
+  document.getElementById('ctx-brief-text').textContent='Getting brief...';
+  const result=await callOpenAI([{role:'user',content:prompt}],'You help people switch context quickly and effectively.');
+  document.getElementById('ctx-brief-text').textContent=result;
+}
+
+function clearBrief(){document.getElementById('ctx-brief-out').style.display='none';}
+
+// SOP AI
+async function askSOP(){
+  const q=document.getElementById('sop-q').value.trim();
+  if(!q)return;
+  const sopContext=sops.map(s=>`SOP: ${s.name}\n${s.content}`).join('\n\n');
+  const result=await callOpenAI([{role:'user',content:q}],`You are an assistant that answers questions about the following SOPs:\n\n${sopContext||'No SOPs added yet.'}`);
+  document.getElementById('sop-ai-out').style.display='block';
+  document.getElementById('sop-ai-text').textContent=result;
+}
+
+// Refresh AI suggestions
+async function refreshSuggestions(){
+  const el=document.getElementById('ai-suggestions-list');
+  el.innerHTML='<div class="ai-suggestion">⏳ Getting fresh ideas...</div>';
+  const taskList=tasksA.filter(t=>!t.done).map(t=>t.text).join(', ');
+  const prompt=`Based on these tasks: ${taskList}\nAnd these follow-ups needed: ${tasksC.map(t=>t.text).join(', ')}\nGive 3 short, actionable productivity suggestions. Each on a new line starting with "•".`;
+  const result=await callOpenAI([{role:'user',content:prompt}],'You are a productivity coach. Give brief, specific, helpful suggestions.');
+  const lines=result.split('\n').filter(l=>l.trim());
+  el.innerHTML=lines.map(l=>`<div class="ai-suggestion">💡 ${l.replace(/^[•\-]\s*/,'')}</div>`).join('');
+}
+
+// Chat
+function toggleChat(){
+  chatOpen=!chatOpen;
+  document.getElementById('chat-window').classList.toggle('hidden',!chatOpen);
+}
+
+function appendChatMsg(role,text){
+  const el=document.getElementById('chat-messages');
+  const d=document.createElement('div');
+  d.className='chat-msg '+role;
+  d.textContent=text;
+  el.appendChild(d);
+  el.scrollTop=el.scrollHeight;
+  return d;
+}
+
+function showTyping(){
+  const el=document.getElementById('chat-messages');
+  const d=document.createElement('div');
+  d.className='typing';d.id='typing-indicator';
+  d.innerHTML='<span></span><span></span><span></span>';
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+
+function removeTyping(){const t=document.getElementById('typing-indicator');if(t)t.remove();}
+
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();if(!text)return;
+  input.value='';
+  appendChatMsg('user',text);
+  chatHistory.push({role:'user',content:text});
+  showTyping();
+  const dashContext=`Current tasks: ${tasksA.map(t=>t.text).join(', ')}. Follow-ups: ${tasksC.map(t=>t.text).join(', ')}. SOPs: ${sops.map(s=>s.name).join(', ')}. Blockers: Staging API credentials missing.`;
+  const result=await callOpenAI(chatHistory,'You are a helpful productivity assistant embedded in a dashboard. You know: '+dashContext+'. Be concise and helpful.');
+  removeTyping();
+  appendChatMsg('ai',result);
+  chatHistory.push({role:'assistant',content:result});
+}
+
+// Init
+(function(){
+  if(localStorage.getItem('flourish_dark')==='1'){darkMode=true;document.body.classList.add('dark');document.getElementById('themeToggle').classList.add('on');}
+  loadKeys();updateChatStatus();
+  renderAllTasks();renderCtx();renderSuggestions();renderSOPs();renderSwitchLog();renderWeekLabel();
+  syncAll();
+})();
+</script>
+</body>
+</html>
